@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Asyk AI Sort Challenge</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --neon:#22d3ee; --gold:#fbbf24; --turq:#14b8a6; --silver:#cbd5e1;
+    --bg:#06121f; --bg2:#0a1b30;
+  }
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 800px at 50% -10%, rgba(34,211,238,.15), transparent 60%),
+      radial-gradient(900px 600px at 10% 110%, rgba(251,191,36,.10), transparent 60%),
+      radial-gradient(900px 600px at 100% 110%, rgba(20,184,166,.12), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    color:#e6f6ff;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow:hidden;
+  }
+  .grid-bg{
+    position:absolute;inset:0;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(34,211,238,.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34,211,238,.08) 1px, transparent 1px);
+    background-size: 44px 44px, 44px 44px;
+    mask-image: radial-gradient(ellipse at center, black 55%, transparent 85%);
+  }
+  /* Yurt + ornament silhouette */
+  .yurt{
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:min(1100px,95vw);height:55%;opacity:.10;pointer-events:none;
+  }
+  .ornament{
+    position:absolute;inset:auto 0 0 0;height:120px;opacity:.18;pointer-events:none;
+    background:
+      repeating-linear-gradient(90deg,
+        transparent 0 30px,
+        rgba(251,191,36,.35) 30px 32px,
+        transparent 32px 60px,
+        rgba(34,211,238,.35) 60px 62px,
+        transparent 62px 92px);
+    mask-image: linear-gradient(180deg, transparent, black 60%);
+  }
+
+  .neon-title{
+    text-shadow: 0 0 8px rgba(34,211,238,.7), 0 0 20px rgba(34,211,238,.4);
+  }
+  .neon-border{ box-shadow: 0 0 0 1px rgba(34,211,238,.4), 0 0 24px rgba(34,211,238,.25) inset, 0 0 24px rgba(34,211,238,.15);}
+  .gold{ color:var(--gold); }
+  .turq{ color:var(--turq); }
+  .silver{ color:var(--silver); }
+
+  /* Asyk piece */
+  .asyk{
+    position:absolute; width:64px; height:64px; border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; letter-spacing:.5px; user-select:none;
+    transition: transform .15s ease;
+    border:1px solid rgba(255,255,255,.18);
+    backdrop-filter: blur(2px);
+  }
+  .asyk small{display:block;font-size:9px;opacity:.8;letter-spacing:1px}
+  .asyk.alshy{
+    background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b 60%, #92400e);
+    color:#3a2400;
+    box-shadow: 0 0 18px rgba(251,191,36,.7), 0 0 40px rgba(251,191,36,.35);
+  }
+  .asyk.tau{
+    background: radial-gradient(circle at 30% 30%, #99f6e4, #14b8a6 60%, #0f766e);
+    color:#062925;
+    box-shadow: 0 0 18px rgba(20,184,166,.7), 0 0 40px rgba(20,184,166,.3);
+  }
+  .asyk.buk{
+    background: radial-gradient(circle at 30% 30%, #f1f5f9, #94a3b8 60%, #475569);
+    color:#0f172a;
+    box-shadow: 0 0 18px rgba(203,213,225,.5), 0 0 40px rgba(148,163,184,.25);
+  }
+
+  /* Baskets */
+  .basket{
+    position:relative;
+    height:130px; border-radius:18px;
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+    border:1px solid rgba(255,255,255,.12);
+    overflow:hidden;
+  }
+  .basket::before{
+    content:""; position:absolute; inset:auto 0 0 0; height:6px;
+    background: currentColor; filter: blur(8px); opacity:.7;
+  }
+  .basket.left{ color:var(--gold); box-shadow: 0 0 24px rgba(251,191,36,.25) inset; }
+  .basket.center{ color:var(--turq); box-shadow: 0 0 24px rgba(20,184,166,.25) inset; }
+  .basket.right{ color:var(--silver); box-shadow: 0 0 24px rgba(203,213,225,.2) inset; }
+  .basket .label{
+    position:absolute; top:8px; left:0; right:0; text-align:center;
+    font-size:12px; letter-spacing:2px; text-transform:uppercase;
+    color:#cbeaff; opacity:.8;
+  }
+  .basket .tag{
+    position:absolute; bottom:8px; left:0; right:0; text-align:center;
+    font-weight:800; letter-spacing:1px;
+  }
+
+  /* Conveyor */
+  .conveyor{
+    position:relative; height:36px; border-radius:10px;
+    background: repeating-linear-gradient(90deg, #0b2236 0 18px, #0e2a44 18px 36px);
+    border:1px solid rgba(34,211,238,.35);
+    box-shadow: 0 0 20px rgba(34,211,238,.25) inset;
+    overflow:hidden;
+  }
+  .conveyor::after{
+    content:""; position:absolute; inset:0;
+    background: repeating-linear-gradient(90deg, transparent 0 34px, rgba(34,211,238,.25) 34px 36px);
+    animation: belt 1.2s linear infinite;
+  }
+  @keyframes belt{ to{ transform: translateX(-36px);} }
+
+  /* Laser */
+  .laser{
+    position:absolute; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, #ef4444, #f59e0b, #22d3ee, transparent);
+    box-shadow: 0 0 12px #ef4444, 0 0 24px #22d3ee;
+    animation: laserPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes laserPulse{ 50%{ opacity:.55;} }
+
+  .scan-pop{
+    position:absolute; padding:4px 8px; border-radius:6px;
+    background: rgba(2,12,24,.85); border:1px solid rgba(34,211,238,.6);
+    color:#a5f3fc; font-size:11px; font-family: ui-monospace, Menlo, monospace;
+    white-space:nowrap; pointer-events:none;
+    animation: scanFade 1.2s ease forwards;
+    text-shadow: 0 0 6px rgba(34,211,238,.6);
+  }
+  @keyframes scanFade{ 0%{opacity:0; transform: translateY(-4px)} 20%{opacity:1} 100%{opacity:0; transform: translateY(-14px)} }
+
+  .ai-arm{
+    position:absolute; width:2px; background: linear-gradient(180deg, #22d3ee, transparent);
+    box-shadow: 0 0 10px #22d3ee;
+    pointer-events:none;
+    animation: armFade .55s ease forwards;
+  }
+  @keyframes armFade{ 0%{opacity:0} 30%{opacity:1} 100%{opacity:0} }
+
+  .pop-score{
+    position:absolute; font-weight:800; pointer-events:none;
+    animation: rise .9s ease forwards;
+  }
+  @keyframes rise{ to{ transform: translateY(-40px); opacity:0;} }
+
+  /* Log */
+  .log{
+    font-family: ui-monospace, Menlo, monospace; font-size:11.5px; line-height:1.4;
+    background: rgba(2,12,24,.6); border:1px solid rgba(34,211,238,.25);
+    border-radius:10px; padding:10px; height:100%; overflow:hidden;
+    color:#a5f3fc;
+  }
+  .log .row{ opacity:0; animation: fadeIn .25s forwards; }
+  @keyframes fadeIn{ to{opacity:1} }
+  .tag-vision{color:#22d3ee}
+  .tag-act{color:#fbbf24}
+  .tag-ok{color:#34d399}
+  .tag-warn{color:#f87171}
+
+  .btn{
+    background: rgba(34,211,238,.08); border:1px solid rgba(34,211,238,.4);
+    padding:8px 14px; border-radius:10px; color:#cffafe; font-weight:600;
+    box-shadow: 0 0 12px rgba(34,211,238,.15) inset;
+  }
+  .btn:hover{ background: rgba(34,211,238,.15); }
+  .btn.gold{ border-color: rgba(251,191,36,.5); color:#fde68a; background: rgba(251,191,36,.08);}
+  .switch{
+    position:relative; width:64px; height:32px; border-radius:999px;
+    background:#0b2236; border:1px solid rgba(34,211,238,.4);
+    cursor:pointer; transition:.2s;
+  }
+  .switch .knob{
+    position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:999px;
+    background: linear-gradient(180deg,#22d3ee,#0ea5b7);
+    box-shadow: 0 0 12px #22d3ee;
+    transition:.2s;
+  }
+  .switch.on{ background: rgba(251,191,36,.15); border-color: rgba(251,191,36,.5); }
+  .switch.on .knob{ left:36px; background: linear-gradient(180deg,#fde68a,#f59e0b); box-shadow: 0 0 12px #fbbf24; }
+
+  .banner{
+    background: linear-gradient(90deg, rgba(34,211,238,.18), rgba(251,191,36,.18), rgba(20,184,166,.18));
+    border:1px solid rgba(34,211,238,.4);
+    text-shadow: 0 0 8px rgba(34,211,238,.4);
+  }
+  .game-over{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background: rgba(2,8,16,.78); backdrop-filter: blur(6px); z-index: 50;
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<!-- Yurt silhouette -->
+<svg class="yurt" viewBox="0 0 1000 500" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="yurtG" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#0ea5b7"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#yurtG)" d="M500 60 L880 260 L860 500 L140 500 L120 260 Z"/>
+  <circle cx="500" cy="260" r="60" fill="none" stroke="#fbbf24" stroke-width="3"/>
+  <path d="M440 260 q60 -80 120 0 q-60 80 -120 0 Z" fill="none" stroke="#fbbf24" stroke-width="2"/>
+</svg>
+<div class="ornament"></div>
+
+<div class="relative z-10 max-w-[1400px] mx-auto p-4 h-screen flex flex-col">
+  <!-- Header -->
+  <header class="flex items-center justify-between gap-4 mb-3">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-black tracking-wider neon-title">
+        ASYK <span class="gold">AI</span> SORT <span class="turq">CHALLENGE</span>
+      </h1>
+      <p class="text-xs md:text-sm text-cyan-200/70">Nomadic knucklebones meet robotic vision · Sort Alshy / Taū / Būk-Shīk</p>
+    </div>
+    <div class="flex items-center gap-6">
+      <div class="text-right">
+        <div class="text-[10px] uppercase tracking-widest text-cyan-200/70">Score</div>
+        <div id="score" class="text-2xl font-black gold">0</div>
+      </div>
+      <div class="text-right">
+        <div class="text-[10px] uppercase tracking-widest text-cyan-200/70">Time</div>
+        <div id="time" class="text-2xl font-black turq">60</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="modeLabel" class="text-xs font-bold tracking-widest">MANUAL CONTROL</span>
+        <div id="modeSwitch" class="switch" title="Toggle AI"><div class="knob"></div></div>
+      </div>
+      <button id="startBtn" class="btn gold">START</button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="grid grid-cols-12 gap-3 flex-1 min-h-0">
+    <!-- Game stage -->
+    <section class="col-span-9 relative neon-border rounded-2xl overflow-hidden" id="stage">
+      <!-- Conveyor -->
+      <div class="absolute top-0 left-0 right-0 p-3">
+        <div class="conveyor"></div>
+      </div>
+      <!-- AI laser (only visible in AI mode) -->
+      <div id="laser" class="laser" style="top:84px; display:none;"></div>
+
+      <!-- Falling asyks injected here -->
+      <div id="field" class="absolute inset-0"></div>
+
+      <!-- Baskets -->
+      <div class="absolute left-0 right-0 bottom-4 px-6">
+        <div class="grid grid-cols-3 gap-6">
+          <div class="basket left">
+            <div class="label">Left · ←</div>
+            <div class="tag gold">ALSHY</div>
+          </div>
+          <div class="basket center">
+            <div class="label">Center · ↓</div>
+            <div class="tag turq">TAŪ</div>
+          </div>
+          <div class="basket right">
+            <div class="label">Right · →</div>
+            <div class="tag silver">BŪK / SHĪK</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual controls -->
+      <div id="manualCtrls" class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-3">
+        <button class="btn" data-dir="left">◀ Alshy</button>
+        <button class="btn" data-dir="center">▼ Taū</button>
+        <button class="btn" data-dir="right">Būk/Shīk ▶</button>
+      </div>
+
+      <!-- Bottom banner -->
+      <div class="banner absolute top-3 right-3 px-3 py-1 rounded-lg text-[11px] font-bold tracking-wider">
+        AI IN ROBOTICS · PIXELS → INTERNATIONAL COMPETITIONS
+      </div>
+    </section>
+
+    <!-- Side log -->
+    <aside class="col-span-3 flex flex-col gap-3 min-h-0">
+      <div class="neon-border rounded-2xl p-3">
+        <div class="text-[10px] tracking-widest text-cyan-200/70">LEGEND</div>
+        <div class="mt-2 space-y-1 text-sm">
+          <div class="flex items-center justify-between"><span class="gold font-bold">ALSHY</span><span class="text-cyan-200/70">→ LEFT</span></div>
+          <div class="flex items-center justify-between"><span class="turq font-bold">TAŪ</span><span class="text-cyan-200/70">→ CENTER</span></div>
+          <div class="flex items-center justify-between"><span class="silver font-bold">BŪK / SHĪK</span><span class="text-cyan-200/70">→ RIGHT</span></div>
+        </div>
+        <div class="mt-3 text-[11px] text-cyan-200/60">Keys: ← ↓ →  ·  +10 correct  ·  −5 miss</div>
+      </div>
+      <div class="flex-1 min-h-0">
+        <div class="text-[10px] tracking-widest text-cyan-200/70 mb-1">AI · TELEMETRY</div>
+        <div id="log" class="log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="text-center text-[11px] text-cyan-200/50 mt-2">
+    Built for workshop demo · Asyk AI Sort Challenge
+  </footer>
+
+  <!-- Game over -->
+  <div id="gameOver" class="game-over hidden">
+    <div class="neon-border rounded-2xl p-8 max-w-md text-center bg-[#06121f]/90">
+      <div class="text-xs tracking-widest text-cyan-200/70">SESSION COMPLETE</div>
+      <div class="text-3xl font-black neon-title mt-2">Final Score: <span id="finalScore" class="gold">0</span></div>
+      <div class="banner mt-4 px-3 py-2 rounded-lg text-sm font-bold">
+        AI in Robotics: From Pixels to International Competitions
+      </div>
+      <button id="restartBtn" class="btn gold mt-5">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TYPES = [
+    { id:'alshy', name:'Alshy',     cls:'alshy', target:'left'   },
+    { id:'tau',   name:'Taū',       cls:'tau',   target:'center' },
+    { id:'buk',   name:'Būk/Shīk',  cls:'buk',   target:'right'  },
+  ];
+  const TARGET_TO_X = (stageW, target) => {
+    const third = stageW/3;
+    if(target==='left')   return third*0.5;
+    if(target==='center') return third*1.5;
+    return third*2.5;
+  };
+
+  const stage    = document.getElementById('stage');
+  const field    = document.getElementById('field');
+  const scoreEl  = document.getElementById('score');
+  const timeEl   = document.getElementById('time');
+  const logEl    = document.getElementById('log');
+  const startBtn = document.getElementById('startBtn');
+  const restart  = document.getElementById('restartBtn');
+  const gameOver = document.getElementById('gameOver');
+  const finalSc  = document.getElementById('finalScore');
+  const switchEl = document.getElementById('modeSwitch');
+  const modeLbl  = document.getElementById('modeLabel');
+  const laser    = document.getElementById('laser');
+  const manualCtrls = document.getElementById('manualCtrls');
+
+  let state = {
+    running:false, aiMode:false, score:0, time:60,
+    asyks:[], spawnTimer:0, lastT:0, timerInt:null,
+  };
+
+  // ---- Audio ----
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let actx = null;
+  const ensureAudio = () => { if(!actx) actx = new AC(); };
+  const beep = (freq=600, dur=.08, type='sine', vol=.08) => {
+    if(!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.value=vol;
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+dur);
+    g.gain.setValueAtTime(vol, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+dur);
+  };
+
+  // ---- Logging ----
+  const MAX_ROWS = 60;
+  function log(text, tag='vision'){
+    const row = document.createElement('div');
+    row.className = 'row';
+    const t = new Date().toLocaleTimeString();
+    const tagClass = tag==='vision'?'tag-vision':tag==='act'?'tag-act':tag==='ok'?'tag-ok':'tag-warn';
+    row.innerHTML = `<span class="text-cyan-200/40">${t}</span> <span class="${tagClass}">[${tag.toUpperCase()}]</span> ${text}`;
+    logEl.prepend(row);
+    while(logEl.children.length>MAX_ROWS) logEl.removeChild(logEl.lastChild);
+  }
+
+  // ---- Score helpers ----
+  function addScore(delta, x, y){
+    state.score += delta;
+    scoreEl.textContent = state.score;
+    const p = document.createElement('div');
+    p.className='pop-score';
+    p.style.left=(x-10)+'px'; p.style.top=(y-10)+'px';
+    p.style.color = delta>0 ? '#fbbf24' : '#f87171';
+    p.textContent = (delta>0?'+':'')+delta;
+    field.appendChild(p);
+    setTimeout(()=>p.remove(), 900);
+  }
+
+  // ---- Asyk ----
+  function spawnAsyk(){
+    const stageW = stage.clientWidth;
+    const t = TYPES[Math.floor(Math.random()*3)];
+    const el = document.createElement('div');
+    el.className = `asyk ${t.cls}`;
+    el.innerHTML = `${t.name}<small>${t.id.toUpperCase()}</small>`;
+    const x = 40 + Math.random()*(stageW-120);
+    el.style.left = x+'px';
+    el.style.top  = '46px';
+    field.appendChild(el);
+    state.asyks.push({
+      el, type:t, x, y:46, vy: 80+Math.random()*40,
+      scanned:false, sorted:false, targetX:null,
+    });
+  }
+
+  function clearAll(){
+    state.asyks.forEach(a=>a.el.remove());
+    state.asyks = [];
+    logEl.innerHTML = '';
+  }
+
+  // ---- Manual control: nudge nearest asyk to chosen basket ----
+  function manualSort(target){
+    if(state.aiMode || !state.running) return;
+    // pick lowest unsorted asyk
+    let best=null;
+    for(const a of state.asyks){
+      if(a.sorted) continue;
+      if(!best || a.y>best.y) best=a;
+    }
+    if(!best) return;
+    sortAsyk(best, target, false);
+  }
+
+  function sortAsyk(a, target, ai){
+    if(a.sorted) return;
+    a.sorted = true;
+    a.targetX = TARGET_TO_X(stage.clientWidth, target);
+    const correct = a.type.target === target;
+    const stageH = stage.clientHeight;
+    // animate
+    a.el.style.transition = 'left .35s ease, top .35s ease, transform .35s ease, opacity .35s ease';
+    a.el.style.left = (a.targetX-32)+'px';
+    a.el.style.top  = (stageH-150)+'px';
+    a.el.style.transform = 'scale(.6)';
+    a.el.style.opacity = '.0';
+
+    if(ai){
+      // arm visual
+      const arm = document.createElement('div');
+      arm.className='ai-arm';
+      arm.style.left = (a.x+24)+'px';
+      arm.style.top  = '90px';
+      arm.style.height = (stageH-260)+'px';
+      field.appendChild(arm);
+      setTimeout(()=>arm.remove(), 600);
+      log(`Directing robotic arm → ${target.toUpperCase()} basket.`, 'act');
+    }
+
+    if(correct){
+      addScore(+10, a.x+24, a.y);
+      beep(880,.08,'triangle',.08);
+      if(!ai) log(`Manual sort OK · ${a.type.name} → ${target}`, 'ok');
+    } else {
+      addScore(-5, a.x+24, a.y);
+      beep(180,.12,'square',.08);
+      log(`WRONG basket · ${a.type.name} → ${target}`, 'warn');
+    }
+    setTimeout(()=>{
+      a.el.remove();
+      state.asyks = state.asyks.filter(x=>x!==a);
+    }, 380);
+  }
+
+  // ---- Loop ----
+  function tick(ts){
+    if(!state.running) return;
+    if(!state.lastT) state.lastT = ts;
+    const dt = Math.min(0.05, (ts-state.lastT)/1000);
+    state.lastT = ts;
+    const stageH = stage.clientHeight;
+
+    // spawn
+    state.spawnTimer -= dt;
+    if(state.spawnTimer<=0){
+      spawnAsyk();
+      state.spawnTimer = 0.9 + Math.random()*0.6;
+    }
+
+    const laserY = 84;
+    for(const a of state.asyks){
+      if(a.sorted) continue;
+      a.y += a.vy*dt;
+      a.el.style.top = a.y+'px';
+
+      // AI scanning
+      if(state.aiMode && !a.scanned && a.y > laserY){
+        a.scanned = true;
+        const conf = (97 + Math.random()*2.8).toFixed(1);
+        // popup
+        const pop = document.createElement('div');
+        pop.className='scan-pop';
+        pop.style.left = (a.x+70)+'px';
+        pop.style.top  = (a.y)+'px';
+        pop.textContent = `Scanning… [${a.type.name} detected · ${conf}%]`;
+        field.appendChild(pop);
+        setTimeout(()=>pop.remove(), 1200);
+        beep(1200,.04,'sine',.05);
+        log(`Frame processed. Object: ${a.type.name}. Confidence: ${conf}%`, 'vision');
+        // schedule auto sort shortly after
+        setTimeout(()=> {
+          if(state.running && state.aiMode) sortAsyk(a, a.type.target, true);
+        }, 260);
+      }
+
+      // missed (off screen)
+      if(a.y > stageH-150){
+        if(!a.sorted){
+          a.sorted = true;
+          addScore(-5, a.x+24, stageH-160);
+          beep(140,.15,'sawtooth',.07);
+          log(`MISS · ${a.type.name} fell through.`, 'warn');
+          a.el.style.transition='opacity .25s';
+          a.el.style.opacity='0';
+          setTimeout(()=>{ a.el.remove(); state.asyks=state.asyks.filter(x=>x!==a); }, 250);
+        }
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // ---- Controls ----
+  function setMode(ai){
+    state.aiMode = ai;
+    switchEl.classList.toggle('on', ai);
+    modeLbl.textContent = ai ? 'AI ROBOT AUTOPILOT' : 'MANUAL CONTROL';
+    laser.style.display = ai ? 'block' : 'none';
+    manualCtrls.style.opacity = ai ? '.35' : '1';
+    manualCtrls.style.pointerEvents = ai ? 'none' : 'auto';
+    log(ai ? 'Autopilot engaged. Vision module online.' : 'Manual control restored.', ai?'act':'ok');
+  }
+  switchEl.addEventListener('click', ()=>{ ensureAudio(); setMode(!state.aiMode); });
+
+  document.addEventListener('keydown', e=>{
+    if(e.key==='ArrowLeft')  manualSort('left');
+    if(e.key==='ArrowDown')  manualSort('center');
+    if(e.key==='ArrowRight') manualSort('right');
+  });
+  manualCtrls.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=> manualSort(b.dataset.dir));
+  });
+
+  function startGame(){
+    ensureAudio();
+    clearAll();
+    state.running = true;
+    state.score = 0; state.time = 60; state.spawnTimer = 0.6; state.lastT = 0;
+    scoreEl.textContent = 0; timeEl.textContent = 60;
+    gameOver.classList.add('hidden');
+    log('System boot · Asyk pipeline initialized.', 'ok');
+    if(state.timerInt) clearInterval(state.timerInt);
+    state.timerInt = setInterval(()=>{
+      state.time--;
+      timeEl.textContent = state.time;
+      if(state.time<=0) endGame();
+    }, 1000);
+    requestAnimationFrame(tick);
+  }
+  function endGame(){
+    state.running = false;
+    clearInterval(state.timerInt);
+    finalSc.textContent = state.score;
+    gameOver.classList.remove('hidden');
+    log('Session complete. Shutting down actuators.', 'act');
+  }
+  startBtn.addEventListener('click', startGame);
+  restart.addEventListener('click', startGame);
+})();
+</script>
+</body>
+</html>
